@@ -42,6 +42,12 @@ jobs:
       - name: PermissionRequest worktree approval
         run: bash .claude/hooks/tests/permission-request.test.sh
 
+      # The Stop hook blocks "done" while verify is red. It must block in that
+      # one case only: a gate that traps a session (no deps, a slow suite, a red
+      # it cannot fix) stalls the fleet worse than having no gate.
+      - name: Stop verify gate
+        run: bash .claude/hooks/tests/stop.test.sh
+
       # settings.json is the SSOT for what runs, so it and .claude/hooks/ must
       # agree in BOTH directions: a registration with no committed file (the
       # session-start.sh case) and a committed file nothing runs (the stale
