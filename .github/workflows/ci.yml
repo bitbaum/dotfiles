@@ -48,6 +48,11 @@ jobs:
       - name: Stop verify gate
         run: bash .claude/hooks/tests/stop.test.sh
 
+      # Session start shows the drift cache. Missing or stale must be SAID: a
+      # sensor that goes quiet reads exactly like a clean fleet.
+      - name: Session start drift section
+        run: bash .claude/hooks/tests/session-start.test.sh
+
       # settings.json is the SSOT for what runs, so it and .claude/hooks/ must
       # agree in BOTH directions: a registration with no committed file (the
       # session-start.sh case) and a committed file nothing runs (the stale
