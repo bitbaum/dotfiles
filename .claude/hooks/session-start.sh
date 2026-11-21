@@ -43,9 +43,25 @@ if [ -z "$out" ]; then
   exit 0
 fi
 
+# Drift — is the same commit on the laptop, GitHub, Gitea and the box? The
+# hourly fleet-drift.timer writes this (scripts/fleet-drift-cache.sh); reading
+# it costs nothing. A missing or stale cache is said, never hidden.
+DRIFT_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/fleet-drift.txt"
+if [ -s "$DRIFT_CACHE" ]; then
+  age_h=$(( ($(date +%s) - $(stat -c %Y "$DRIFT_CACHE")) / 3600 ))
+  drift="$(head -25 "$DRIFT_CACHE")"
+  [ "$age_h" -ge 3 ] && drift="${drift}
+(stale: ${age_h} h old — systemctl --user status fleet-drift.timer)"
+else
+  drift="no drift cache at ${DRIFT_CACHE} — fleet-drift.timer has not run"
+fi
+
 emit "Other Claude sessions and recent fleet activity, at session start.
 Worktrees isolate files, NOT decisions — scan this for semantic collisions
 before wide-blast-radius work (a shared type layer, a migration, a config every
 project reads). Run 'fleet-status.sh --prs --days 3' for a wider picture.
 
-${out}"
+${out}
+
+DRIFT (laptop = GitHub = Gitea = box?) — a box behind is merged-not-shipped:
+${drift}"
