@@ -321,7 +321,13 @@ fi
 #     e.g. the Loki Fleet Runner spawning `bash -lic '... && claude'`
 #     for an owned PTY. Auto-launching zellij there hijacks the runner's PTY
 #     before Claude can own it, so injected prompts never reach Claude.
-if [ -z "${ZELLIJ:-}" ] && [ -z "${BASH_EXECUTION_STRING:-}" ] && command -v zellij >/dev/null 2>&1; then
+#   - this is an embedded terminal in another app (TERM_PROGRAM=claude-desktop).
+#     Zellij sizes a session to its SMALLEST attached client, so the 80x24
+#     Claude Desktop panel silently pinned the kitty window to 80x24: panes
+#     stopped resizing, clicks outside that box hit nothing, and every frame
+#     grew a second client's pink "focus" marker (2026-11-26).
+if [ -z "${ZELLIJ:-}" ] && [ -z "${BASH_EXECUTION_STRING:-}" ] \
+    && [ "${TERM_PROGRAM:-}" != "claude-desktop" ] && command -v zellij >/dev/null 2>&1; then
     if zellij list-sessions -ns 2>/dev/null | grep -q .; then
         zellij attach
     else
