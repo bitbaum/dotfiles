@@ -2,7 +2,7 @@
 
 **Purpose**: the facts and house rules an agent cannot derive on its own.
 **Usage**: imported by project CLAUDE.md files with `@~/.claude/CLAUDE.md`
-**Last Updated**: 2026-10-14
+**Last Updated**: 2026-12-03
 
 Read [bitbaum/fleet AGENTS.md](https://github.com/bitbaum/fleet/blob/main/AGENTS.md)
 (`/home/g/dev/fleet/AGENTS.md` here) for producers, registers, names, packages
@@ -94,6 +94,15 @@ produce merge conflicts, and "clean repo" stops being true. So:
   a branch first (the harness enforces this — keep it).
 - **Run the repo's verify/pre-commit gate before committing** (lint + typecheck +
   test). A broken commit is worse than an uncommitted change.
+- **The forge is small. Ship the fewest pull requests.** Every PR costs a full
+  verify run on the Gitea runner, a wait for the merge bridge and a deploy
+  build on the box. One PR per body of related work; count the forge runs a
+  plan costs before starting and say the number. A brief, plan or template
+  that asks for one PR per piece does not override this. Verify fully on the
+  laptop first: a red forge run is a wasted run. Check what else is queued
+  (`gh pr list`) before opening anything, so two changes do not each force
+  the other to re-merge. (Said more than once; written down 2026-12-03 after
+  six sequential PRs were planned for one feature plan.)
 - **Push feature branches freely** once coherent and verified — that's low-risk
   and reversible, and it's how work survives a session dying.
 - **Merge your own green PRs without asking.** A CI-green, non-draft PR on a
