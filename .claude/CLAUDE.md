@@ -40,6 +40,11 @@ this, or teaching the machine to fix it forever?
 **One definition of "verified".** Each repo exposes a `verify` script
 (lint + typecheck + test) that CI calls verbatim. Green locally ⇒ green CI. Run
 it before declaring anything done. Golden templates: `fleet/templates/ci/`.
+Before a PR, run it as **`record-verify`** on the COMMITTED branch (after
+merging the latest main): it runs `verify` once and leaves a receipt, and the
+forge then accepts that exact tree in seconds instead of verifying it again
+(forge-ops README, "Verify once: receipts"). A bare `pnpm run verify` on
+uncommitted files earns nothing the forge can reuse.
 
 **Check `fleet/SHARED.md` before building anything cross-cutting** — AI calls,
 form fill, rate limiting, email, logging, health routes, CI sweeps, chat and
@@ -92,14 +97,16 @@ produce merge conflicts, and "clean repo" stops being true. So:
   A green, self-contained change belongs in a commit, not left dirty in the tree.
 - **Never commit directly to the default branch.** If on `main`/`master`, create
   a branch first (the harness enforces this — keep it).
-- **Run the repo's verify/pre-commit gate before committing** (lint + typecheck +
-  test). A broken commit is worse than an uncommitted change.
+- **Run the repo's lint + typecheck + affected tests before committing**, then
+  the full check ONCE with `record-verify` on the commit (see "verified"
+  above). Stop your own dev servers first: the laptop is also the forge.
 - **The forge is small. Ship the fewest pull requests.** Every PR costs a full
   verify run on the Gitea runner, a wait for the merge bridge and a deploy
   build on the box. One PR per body of related work; count the forge runs a
   plan costs before starting and say the number. A brief, plan or template
   that asks for one PR per piece does not override this. Verify fully on the
-  laptop first: a red forge run is a wasted run. Check what else is queued
+  laptop first with `record-verify`: a red forge run is a wasted run, and a
+  receipt makes the green one nearly free. Check what else is queued
   (`gh pr list`) before opening anything, so two changes do not each force
   the other to re-merge. (Said more than once; written down 2026-12-03 after
   six sequential PRs were planned for one feature plan.)
