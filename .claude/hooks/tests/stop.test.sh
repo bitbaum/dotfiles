@@ -14,6 +14,10 @@ trap 'rm -rf "$tmp"' EXIT
 export XDG_CACHE_HOME="$tmp/cache"
 fail=0
 git() { command git -c core.hooksPath=/dev/null "$@"; }  # no global commit hooks in fixtures
+# Fixtures commit, and a CI runner has no git identity: without one every commit
+# fails, HEAD never exists, and the gate is tested against repos it never sees.
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 
 repo() {  # $1 = name, $2 = verify script ("" = none); makes a repo whose HEAD is on origin
   local d="$tmp/$1"
