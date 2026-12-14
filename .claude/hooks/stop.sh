@@ -15,6 +15,9 @@
 #     must not hold the session hostage.
 #   - no node_modules / command not found (127) = cannot verify here, not red.
 #   - CLAUDE_STOP_VERIFY=0 turns it off; so does a repo file .claude/no-stop-verify.
+#   - a repo GitHub checks is skipped: forge-ops tiers.conf marks it `github` or
+#     `ghcheck`, and running its verify here would be the same check twice, on a
+#     laptop shared by many sessions (2026-12-14).
 #
 # Replaces the no-op of 2026-06-11 (the old Loki bridge it exec'd is retired).
 
@@ -32,6 +35,20 @@ root=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || exit 0
 [ -f "$root/.claude/no-stop-verify" ] && exit 0
 [ -f "$root/package.json" ] || exit 0
 jq -e '.scripts.verify' "$root/package.json" >/dev/null 2>&1 || exit 0
+
+# Which repos GitHub checks. The list is forge-ops' own, so a repo moved back to
+# the forge is gated here again without touching this hook.
+tiers() {
+  if [ -n "${STOP_VERIFY_TIERS:-}" ]; then cat "$STOP_VERIFY_TIERS"
+  else git -C "${FORGE_OPS_DIR:-$HOME/dev/forge-ops}" show origin/main:tiers.conf
+  fi 2>/dev/null
+}
+name=$(git -C "$root" remote get-url origin 2>/dev/null)
+name=${name%/}; name=${name##*[/:]}; name=${name%.git}
+if [ -n "$name" ]; then
+  tier=$(tiers | awk -v r="$name" '$1 == r { print $2; exit }')
+  case "$tier" in github | ghcheck) exit 0 ;; esac
+fi
 
 note() {  # shown to the user, does not block
   jq -nc --arg m "stop-verify: $1" '{systemMessage: $m}'
