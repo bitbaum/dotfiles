@@ -12,6 +12,8 @@ command -v npm >/dev/null || { echo "npm required" >&2; exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export XDG_CACHE_HOME="$tmp/cache"
+export STOP_VERIFY_TIERS="$tmp/tiers.conf"
+printf 'onhub github # c\nonboth ghcheck\nonforge light\n' >"$STOP_VERIFY_TIERS"
 fail=0
 git() { command git -c core.hooksPath=/dev/null "$@"; }  # no global commit hooks in fixtures
 # Fixtures commit, and a CI runner has no git identity: without one every commit
@@ -53,6 +55,11 @@ r=$(repo missing "nosuchcmd-xyz"); run 0 "verify step not installed (127)" "$r"
 r=$(repo none "");               run 0 "no verify script" "$r"
 r=$(repo optout "exit 1");       mkdir -p "$r/.claude" && touch "$r/.claude/no-stop-verify"; run 0 "repo opt-out file" "$r"
 r=$(repo env "exit 1");          CLAUDE_STOP_VERIFY=0 run 0 "CLAUDE_STOP_VERIFY=0" "$r"
+for t in "onhub 0 GitHub checks it: not run here" "onboth 0 GitHub checks and builds it" "onforge 2 the forge checks it: still gated"; do
+  read -r n want label <<<"$t"
+  r=$(repo "$n-wt" "exit 1"); git -C "$r" remote add origin "https://git.example.invalid/bitbaum/$n.git"
+  run "$want" "$label" "$r" "tier-$n"
+done
 mkdir -p "$tmp/plain";           run 0 "not a git repo" "$tmp/plain"
 
 # A pass is cached by fingerprint: flip the script to red WITHOUT changing the
