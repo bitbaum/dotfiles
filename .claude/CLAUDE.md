@@ -2,7 +2,7 @@
 
 **Purpose**: the facts and house rules an agent cannot derive on its own.
 **Usage**: imported by project CLAUDE.md files with `@~/.claude/CLAUDE.md`
-**Last Updated**: 2026-12-03
+**Last Updated**: 2026-12-14
 
 Read [bitbaum/fleet AGENTS.md](https://github.com/bitbaum/fleet/blob/main/AGENTS.md)
 (`/home/g/dev/fleet/AGENTS.md` here) for producers, registers, names, packages
@@ -40,11 +40,13 @@ this, or teaching the machine to fix it forever?
 **One definition of "verified".** Each repo exposes a `verify` script
 (lint + typecheck + test) that CI calls verbatim. Green locally ⇒ green CI. Run
 it before declaring anything done. Golden templates: `fleet/templates/ci/`.
-Before a PR, run it as **`record-verify`** on the COMMITTED branch (after
-merging the latest main): it runs `verify` once and leaves a receipt, and the
-forge then accepts that exact tree in seconds instead of verifying it again
-(forge-ops README, "Verify once: receipts"). A bare `pnpm run verify` on
-uncommitted files earns nothing the forge can reuse.
+Where the PR's check runs depends on the repo's tier (forge-ops `tiers.conf`):
+**`github`** (41 public repos since 2026-12-14) — GitHub Actions checks the PR
+for free; run the repo's lint/typecheck/affected tests locally and let GitHub
+run the whole suite (no receipt is involved). **Forge tiers** (private repos,
+the few still red on GitHub) — run it as **`record-verify`** on the COMMITTED
+branch (after merging the latest main): it leaves a receipt and the forge then
+accepts that exact tree in seconds (forge-ops README, "Verify once: receipts").
 
 **Check `fleet/SHARED.md` before building anything cross-cutting** — AI calls,
 form fill, rate limiting, email, logging, health routes, CI sweeps, chat and
@@ -97,16 +99,17 @@ produce merge conflicts, and "clean repo" stops being true. So:
   A green, self-contained change belongs in a commit, not left dirty in the tree.
 - **Never commit directly to the default branch.** If on `main`/`master`, create
   a branch first (the harness enforces this — keep it).
-- **Run the repo's lint + typecheck + affected tests before committing**, then
-  the full check ONCE with `record-verify` on the commit (see "verified"
-  above). Stop your own dev servers first: the laptop is also the forge.
-- **The forge is small. Ship the fewest pull requests.** Every PR costs a full
-  verify run on the Gitea runner, a wait for the merge bridge and a deploy
-  build on the box. One PR per body of related work; count the forge runs a
+- **Run the repo's lint + typecheck + affected tests before committing**; on a
+  forge-tier repo also the full check ONCE with `record-verify` on the commit
+  (see "verified" above). Stop your own dev servers first: the laptop is also
+  part of the forge.
+- **Ship the fewest pull requests.** Every PR still costs a check, a merge and
+  a forge deploy build on the small boxes (GitHub's check is free for `github`
+  repos; the deploy is not). One PR per body of related work; count the runs a
   plan costs before starting and say the number. A brief, plan or template
-  that asks for one PR per piece does not override this. Verify fully on the
-  laptop first with `record-verify`: a red forge run is a wasted run, and a
-  receipt makes the green one nearly free. Check what else is queued
+  that asks for one PR per piece does not override this. On a forge-tier repo
+  verify fully with `record-verify` first: a red forge run is a wasted run, and
+  a receipt makes the green one nearly free. Check what else is queued
   (`gh pr list`) before opening anything, so two changes do not each force
   the other to re-merge. (Said more than once; written down 2026-12-03 after
   six sequential PRs were planned for one feature plan.)
@@ -160,28 +163,24 @@ in-flight work — or George's.
 ## Deployment Monitoring (self-hosted on Hetzner "bitbaum")
 
 Every studio app is self-hosted on the single Hetzner box "bitbaum"
-(167.233.22.31) behind Caddy — **there is no Vercel**. Deploys are push-to-main
-→ GitHub Actions (a `deploy-selfhost.yml`-style workflow) → build → rsync to
-`/opt/<app>/app` → `systemctl restart <app>-app`. After every `git push` to a
-deploy branch, monitor the run to completion before reporting done:
+(167.233.22.31) behind Caddy — **there is no Vercel**.
 
-```bash
-# Match the SHA *and* the workflow name. A commit now triggers three runs (CI,
-# Deploy, Auto-merge) and a scheduled sweep can be running against the same SHA;
-# matching on SHA alone picks whichever finished first. That is how a green
-# "deploy" was once reported for a scheduled auto-merge sweep while the real
-# Deploy run was still in progress and the box served the previous release.
-sleep 6
-sha=$(git rev-parse HEAD)
-run=$(gh run list --limit 20 --json databaseId,headSha,name \
-  --jq "map(select(.headSha==\"$sha\" and .name==\"Deploy\"))[0].databaseId")
-[ -n "$run" ] || echo "no Deploy run for $sha yet — wait, do not assume"
-[ -n "$run" ] && gh run watch "$run" --exit-status && echo "deploy run green" \
-  || { echo "deploy failed"; gh run view "$run" --log-failed | tail -40; }
-```
+**How a change ships (since 2026-12-14; SSOT: `forge-ops` README + `tiers.conf`):**
+a PR → **GitHub Actions checks it** (public repos, tier `github`; free) → the
+forge's merge bridge arms GitHub auto-merge → the merge's push → `github-hook`
+starts the **forge's deploy** (Gitea Actions, `deploy-reconciler.yml` →
+`deploy-app.sh` → loki `deploy.sh`: build, rsync, swap, health check,
+rollback). Keys to the box stay OFF GitHub, so no app's GitHub `Deploy`
+workflow runs. GitHub may BUILD for the forge (loki `build-app.yml`, forge-ops
+`prebuilt.conf`: `shadow` compares, `on` ships GitHub's build). loki, orangecat
+and evig have their own forge deploy workflows; private repos and the few still
+red on GitHub stay fully on the forge (bridge verifies, laptop/Nuremberg).
 
-Then confirm THIS commit is the one serving. A green run is not a deployment:
-the release symlink is the state, the workflow is only a wrapper around it.
+Watch the forge's deploy, not a GitHub run: the deploy logs are on Gitea
+(https://git.orangecat.ch/bitbaum/forge-ops/actions), and the github-hook log
+says when it started (`ssh root@188.245.155.231 journalctl -u github-hook`).
+Then confirm THIS commit is the one serving — the release symlink is the state,
+every workflow is only a wrapper around it.
 
 ```bash
 ssh ubuntu@167.233.22.31 "ls -l /opt/<app>/app; systemctl is-active <app>-app"
@@ -194,11 +193,11 @@ And a health check is not a feature check — it usually only proves the process
 is up. Exercise the thing you changed: load the page, call the endpoint, read
 the value back.
 
-If it fails: read the failed job logs (`gh run view <run> --log-failed`), or ssh
+If it fails: read the forge deploy run's log on Gitea, or ssh
 `ubuntu@167.233.22.31` and check `journalctl -u <app>-app -n 50` / `systemctl
 status <app>-app`. Fix, push again. **Never tell the user a feature is deployed
-until CI is green AND the health check returns 200.** (Local warm builds can take
-~8 min, cold 30+ — budget for it; don't declare done on push.)
+until the box serves the commit AND the health check returns 200.** (A forge
+build takes ~10–15 min for a big app; budget for it; don't declare done on push.)
 
 
 **API keys on the box belong to the client whose app they serve** — check
