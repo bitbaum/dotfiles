@@ -49,6 +49,9 @@ run ALLOW "$T/pub" 'grep -rn "pnpm run build" docs'
 run ALLOW "$T/pub" 'ssh ubuntu@box "cd /opt/app && pnpm run build"'
 run ALLOW "$T/pub" $'cat > notes.md <<EOF\npnpm run build\npnpm exec tsc\nEOF'
 run ALLOW "$T/pub" 'pnpm install'
+run ALLOW "$T/pub" "printf '%s' \"GitHub's build of the commit; next build is free\" >> notes; ps | grep -E \"next build|tsc\""
+run ALLOW "$T/pub" "git commit -m \"it's fine\" && echo \"don't run pnpm run build\""
+run BLOCK "$T/pub" "echo \"it's time\" && pnpm run build"
 echo "a repository GitHub does not check, or one switched to this computer, is left alone"
 run ALLOW "$T/priv" 'pnpm run verify'
 run ALLOW "$T/priv" 'pnpm exec tsc --noEmit'
