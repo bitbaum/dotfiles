@@ -2,7 +2,7 @@
 
 **Purpose**: the facts and house rules an agent cannot derive on its own.
 **Usage**: imported by project CLAUDE.md files with `@~/.claude/CLAUDE.md`
-**Last Updated**: 2026-12-14
+**Last Updated**: 2026-12-15
 
 Read [bitbaum/fleet AGENTS.md](https://github.com/bitbaum/fleet/blob/main/AGENTS.md)
 (`/home/g/dev/fleet/AGENTS.md` here) for producers, registers, names, packages
@@ -41,9 +41,15 @@ this, or teaching the machine to fix it forever?
 (lint + typecheck + test) that CI calls verbatim. Green locally ⇒ green CI. Run
 it before declaring anything done. Golden templates: `fleet/templates/ci/`.
 Where the PR's check runs depends on the repo's tier (forge-ops `tiers.conf`):
-**`github`** (41 public repos since 2026-12-14) — GitHub Actions checks the PR
-for free; run the repo's lint/typecheck/affected tests locally and let GitHub
-run the whole suite (no receipt is involved). **Forge tiers** (private repos,
+**`github`** (49 public repos) — GitHub Actions checks the PR for free, and
+**nothing is checked on the laptop**: no type-check, no linter, no test run, no
+build. Edit, commit, push, open the PR (`--draft` while it must not merge) and
+read GitHub's result; a red run is fixed by pushing again. The one exception is
+a single test file you are writing. A hook refuses the rest
+(`checks-on-github.py`), and this applies to every subagent you start: tell
+builders to edit and commit only. (Written 2026-12-15: the old line here said
+"run lint/typecheck/affected tests locally", six builders obeyed it at once on
+four cores, and George found out from the fan.) **Forge tiers** (private repos,
 the few still red on GitHub) — run it as **`record-verify`** on the COMMITTED
 branch (after merging the latest main): it leaves a receipt and the forge then
 accepts that exact tree in seconds (forge-ops README, "Verify once: receipts").
@@ -99,10 +105,11 @@ produce merge conflicts, and "clean repo" stops being true. So:
   A green, self-contained change belongs in a commit, not left dirty in the tree.
 - **Never commit directly to the default branch.** If on `main`/`master`, create
   a branch first (the harness enforces this — keep it).
-- **Run the repo's lint + typecheck + affected tests before committing**; on a
-  forge-tier repo also the full check ONCE with `record-verify` on the commit
-  (see "verified" above). Stop your own dev servers first: the laptop is also
-  part of the forge.
+- **Before committing:** on a `github` repo, nothing runs here: push and let
+  GitHub check it (see "verified" above). On a forge-tier repo, the lint,
+  type-check and affected tests, then the full check ONCE with `record-verify`
+  on the commit. Stop your own dev servers first: the laptop is also part of
+  the forge.
 - **Ship the fewest pull requests.** Every PR still costs a check, a merge and
   a forge deploy build on the small boxes (GitHub's check is free for `github`
   repos; the deploy is not). One PR per body of related work; count the runs a

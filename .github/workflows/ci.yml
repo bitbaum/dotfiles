@@ -37,6 +37,9 @@ jobs:
       - name: PreToolUse guard
         run: bash .claude/hooks/tests/pre-tool-use.test.sh
 
+      - name: Checks stay off this computer when GitHub runs them
+        run: bash .claude/hooks/tests/checks-on-github.test.sh
+
       # Auto-approves EnterWorktree into ~/dev/<repo>/.claude/worktrees/<name>
       # only; an over-broad match would silently approve moving the permission root.
       - name: PermissionRequest worktree approval

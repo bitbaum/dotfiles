@@ -71,6 +71,15 @@ if [ "$TOOL_NAME" = "Bash" ]; then
     fi
   fi
 
+  # A repository GitHub checks is not checked on this computer: no type-check,
+  # linter, whole test run or build. The reasons, the exact list and the one
+  # exception (a single test file) are in checks-on-github.py.
+  if printf '%s' "$COMMAND" | grep -qE 'tsc|eslint|verify|typecheck|type-check|lint|test|build|check|e2e|turbo'; then
+    # Only its own "refused" (2) refuses: a crash in the gate must not stop work.
+    printf '%s' "$INPUT" | python3 "$(dirname "$(readlink -f "$0")")/checks-on-github.py"
+    [ "$?" = "2" ] && exit 2
+  fi
+
   DANGEROUS_PATTERN='(rm\s+-[rRfF]{1,3}\b|git\s+(push\s([^|&;]*\s)?(-f|--force|--force-with-lease)(\s|$)|reset\s+--hard|clean\s+-[fdxX])|DROP\s+(TABLE|DATABASE|SCHEMA)|TRUNCATE\s+TABLE|dd\s+if=|mkfs\b|:\(\)\{.*\}|chmod\s+-R\s+777)'
 
   if echo "$COMMAND" | grep -qEi "$DANGEROUS_PATTERN"; then
