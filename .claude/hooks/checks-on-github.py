@@ -45,9 +45,30 @@ def strip(command: str) -> str:
                 i += 1
         i += 1
     text = "\n".join(out)
-    text = re.sub(r"'[^']*'", "''", text)
-    text = re.sub(r'"(?:[^"\\]|\\.)*"', '""', text)
-    return text
+    # Left to right, as a shell reads it: whichever quote opens first owns
+    # everything up to its own closing mark. Two passes (all '...' and then all
+    # "...") paired the apostrophe in "GitHub's build" with a later one and
+    # left the words in between looking like a command.
+    res, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == "\\" and i + 1 < n:
+            res.append(text[i : i + 2])
+            i += 2
+        elif c == "'":
+            j = text.find("'", i + 1)
+            res.append("''")
+            i = n if j < 0 else j + 1
+        elif c == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            res.append('""')
+            i = j + 1
+        else:
+            res.append(c)
+            i += 1
+    return "".join(res)
 
 
 def heavy(text: str):
