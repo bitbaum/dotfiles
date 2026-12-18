@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Tests for the SessionStart hook's drift section: a fresh cache is shown, a
 # stale one says so, and a missing one is named — never silence, because a
 # sensor that goes quiet reads exactly like a fleet that is clean.

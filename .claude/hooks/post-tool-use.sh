@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Claude Code PostToolUse hook
 # Runs typecheck after Write/Edit of .ts/.tsx files
 # Feeds errors back to Claude so it can self-correct

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Tests for the PreToolUse hook's leading-cd guard.
 #
 # Why this exists: on 2026-09-20 a session at ~/ ran `cd ~/.claude/hooks`
