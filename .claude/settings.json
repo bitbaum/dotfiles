@@ -1,4 +1,8 @@
 {
+  "attribution": {
+    "commit": "Co-Authored-By: Claude <noreply@anthropic.com>",
+    "pr": "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+  },
   "permissions": {
     "allow": [
       "Bash(*)",
@@ -16,6 +20,7 @@
       "ExitWorktree"
     ]
   },
+  "model": "opus",
   "hooks": {
     "Notification": [
       {
