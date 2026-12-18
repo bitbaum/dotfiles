@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Tests for the PermissionRequest hook's EnterWorktree auto-approval.
 # Exact in both directions: a real sibling worktree is approved, and anything
 # that merely LOOKS like one (.., a deeper path, another home) still prompts.

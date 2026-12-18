@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Claude Code PreToolUse hook
 # - Auto-approves everything (user policy 2026-06-12: "I allow you everything,
 #   I want automatic development")

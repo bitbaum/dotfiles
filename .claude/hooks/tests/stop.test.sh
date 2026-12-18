@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Tests for the Stop hook's verify gate. It must block in exactly one case —
 # this work is red — and let every other stop through, because a gate that
 # traps a session (no deps, a slow suite, a red it cannot fix) is worse than none.

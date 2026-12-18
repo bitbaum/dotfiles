@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # settings.json is the SSOT for what runs. Assert it and .claude/hooks/ agree,
 # in BOTH directions.
 #

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # PermissionRequest hook: answer the prompts George always approves.
 #
 # Why this exists: EnterWorktree(path=...) into a sibling repo's worktree

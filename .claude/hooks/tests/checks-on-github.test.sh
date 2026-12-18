@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # The gate that keeps a GitHub-checked repository's checks off this computer.
 # Exact in both directions: a type-check slipping through costs the laptop;
 # refusing `git commit -m "fix the build"` or a remote `ssh box "pnpm run build"`
