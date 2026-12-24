@@ -52,9 +52,38 @@ run ALLOW "$T/pub" 'pnpm install'
 run ALLOW "$T/pub" "printf '%s' \"GitHub's build of the commit; next build is free\" >> notes; ps | grep -E \"next build|tsc\""
 run ALLOW "$T/pub" "git commit -m \"it's fine\" && echo \"don't run pnpm run build\""
 run BLOCK "$T/pub" "echo \"it's time\" && pnpm run build"
+echo "Nix: the repository's own builds and checks are refused, programs are not"
+touch "$T/pub/flake.nix"
+run BLOCK "$T/pub" 'nix build .#checks.x86_64-linux.words -L'
+run BLOCK "$T/pub" 'nix flake check'
+run BLOCK "$T/pub" 'nix build'
+run BLOCK "$T/pub" 'nix-build ./default.nix'
+run BLOCK "$T" "nix build \"$T/pub#checks.x86_64-linux.cli\""
+run BLOCK "$T" "E=$T/pub; timeout 900 nice nix build -L --no-link \"\$E#checks.x86_64-linux.cli\" 2>&1 | tail -3"
+run BLOCK "$T" "(cd $T/pub && nix build .#cli)"
+run ALLOW "$T/pub" 'nix build nixpkgs#imagemagick --no-link'
+run ALLOW "$T/pub" 'nix shell nixpkgs#jq -c jq .'
+run ALLOW "$T/pub" 'nix run nixpkgs#hello'
+run ALLOW "$T/pub" 'nix eval .#checks.x86_64-linux.cli.drvPath'
+run ALLOW "$T/pub" 'sudo nixos-rebuild switch --flake /etc/nixos'
+run ALLOW "$T/pub" 'systemctl start tlonix-update.service'
+run ALLOW "$T/pub" 'grep -rn "nix build" docs'
+run ALLOW "$T/pub" 'git commit -m "docs: nix build and nix flake check"'
+run ALLOW "$T/priv" 'nix build .#checks.x86_64-linux.words'
+run ALLOW "$T" 'nix build .#thing'
 echo "a repository GitHub does not check, or one switched to this computer, is left alone"
 run ALLOW "$T/priv" 'pnpm run verify'
 run ALLOW "$T/priv" 'pnpm exec tsc --noEmit'
 run ALLOW "$T/switched" 'pnpm run test:unit'
 run ALLOW "$T" 'pnpm exec tsc --noEmit'
+echo "without the list the repository says it itself"
+export CHECKS_TIERS_FILE="$T/none"
+mkdir -p "$T/pub/.github/workflows" "$T/priv/.github/workflows"
+printf 'on:\n  pull_request:\n    branches: [main]\n' > "$T/pub/.github/workflows/ci.yml"
+printf 'on:\n  schedule:\n    - cron: "1 1 * * *"\n' > "$T/priv/.github/workflows/sweep.yml"
+run BLOCK "$T/pub" 'pnpm run verify'
+run BLOCK "$T/pub" 'nix build .#checks.x86_64-linux.words'
+run ALLOW "$T/pub" 'pnpm exec vitest run src/lib/one.test.ts'
+run ALLOW "$T/priv" 'pnpm run verify'
+run ALLOW "$T/switched" 'pnpm run test:unit'
 exit $fail
