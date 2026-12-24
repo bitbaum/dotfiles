@@ -74,7 +74,7 @@ if [ "$TOOL_NAME" = "Bash" ]; then
   # A repository GitHub checks is not checked on this computer: no type-check,
   # linter, whole test run or build. The reasons, the exact list and the one
   # exception (a single test file) are in checks-on-github.py.
-  if printf '%s' "$COMMAND" | grep -qE 'tsc|eslint|verify|typecheck|type-check|lint|test|build|check|e2e|turbo'; then
+  if printf '%s' "$COMMAND" | grep -qE 'tsc|eslint|verify|typecheck|type-check|lint|test|build|check|e2e|turbo|nix'; then
     # Only its own "refused" (2) refuses: a crash in the gate must not stop work.
     printf '%s' "$INPUT" | python3 "$(dirname "$(readlink -f "$0")")/checks-on-github.py"
     [ "$?" = "2" ] && exit 2
